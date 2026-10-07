@@ -107,6 +107,8 @@
       showHeaderExportButtonChatgpt: true,
       showHeaderExportButtonClaude: true,
       showHeaderExportButtonGemini: true,
+      // Google Search AI Mode has an independent integration toggle.
+      showHeaderExportButtonGeminiGoogle: true,
       showHeaderExportButtonDeepseek: true,
       showHeaderExportButtonGrok: true,
 
@@ -241,6 +243,13 @@
       incoming.showHeaderExportButton !== undefined
     ) {
       next.showHeaderExportButtonGemini = Boolean(incoming.showHeaderExportButton);
+    }
+
+    if (
+      incoming.showHeaderExportButtonGeminiGoogle === undefined &&
+      incoming.showHeaderExportButton !== undefined
+    ) {
+      next.showHeaderExportButtonGeminiGoogle = Boolean(incoming.showHeaderExportButton);
     }
 
     if (

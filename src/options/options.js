@@ -24,6 +24,7 @@
     "ChatGPT",
     "Claude",
     "Gemini",
+    "Gemini Google",
     "DeepSeek",
     "Grok",
     "Unknown"
@@ -78,6 +79,7 @@
   const showHeaderExportButtonChatgptCheckbox = document.getElementById("showHeaderExportButtonChatgpt");
   const showHeaderExportButtonClaudeCheckbox = document.getElementById("showHeaderExportButtonClaude");
   const showHeaderExportButtonGeminiCheckbox = document.getElementById("showHeaderExportButtonGemini");
+  const showHeaderExportButtonGeminiGoogleCheckbox = document.getElementById("showHeaderExportButtonGeminiGoogle");
   const showHeaderExportButtonDeepseekCheckbox = document.getElementById("showHeaderExportButtonDeepseek");
   const showHeaderExportButtonGrokCheckbox = document.getElementById("showHeaderExportButtonGrok");
   const exportTimeoutSecondsInput = document.getElementById("exportTimeoutSeconds");
@@ -597,6 +599,9 @@
     showHeaderExportButtonGeminiCheckbox.checked = Boolean(
       settings.showHeaderExportButtonGemini ?? settings.showHeaderExportButton
     );
+    showHeaderExportButtonGeminiGoogleCheckbox.checked = Boolean(
+      settings.showHeaderExportButtonGeminiGoogle ?? settings.showHeaderExportButton
+    );
     showHeaderExportButtonDeepseekCheckbox.checked = Boolean(
       settings.showHeaderExportButtonDeepseek ?? settings.showHeaderExportButton
     );
@@ -690,6 +695,7 @@
       showHeaderExportButtonChatgpt: showHeaderExportButtonChatgptCheckbox.checked,
       showHeaderExportButtonClaude: showHeaderExportButtonClaudeCheckbox.checked,
       showHeaderExportButtonGemini: showHeaderExportButtonGeminiCheckbox.checked,
+      showHeaderExportButtonGeminiGoogle: showHeaderExportButtonGeminiGoogleCheckbox.checked,
       showHeaderExportButtonDeepseek: showHeaderExportButtonDeepseekCheckbox.checked,
       showHeaderExportButtonGrok: showHeaderExportButtonGrokCheckbox.checked,
       exportTimeoutSeconds: clampTimeoutSeconds(exportTimeoutSecondsInput.value),

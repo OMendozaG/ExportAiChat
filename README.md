@@ -6,6 +6,7 @@ Current supported providers:
 - ChatGPT (`https://chatgpt.com/*`)
 - Claude (`https://claude.ai/*`)
 - Gemini (`https://gemini.google.com/*`)
+- Gemini Google / Google Search AI Mode (`https://www.google.com/search?...`), as a separate integration
 - DeepSeek (`https://chat.deepseek.com/*`)
 - Grok (`https://grok.com/*`)
 
@@ -92,6 +93,8 @@ The TXT export is designed as a readable chat log:
 - MHT export now forces rich media extraction for the current export and companion MHT generation, improving generated-image preservation
 - Claude extraction for user/assistant turns, title, model, and share-anchor integration
 - Gemini extraction for user/assistant turns, title, mode/model label, share-anchor integration, and uploaded-file labels
+- Gemini Google exports Google Search AI Mode conversations with ordered Human/AI messages, uploaded-file names, rich answers and optional web references. Ordinary search results remain inactive. The selected history conversation name stays separate from the browser title, and live exports can include the current URL through the shared Chat URL metadata toggle.
+- Gemini Google has its own integration checkbox (enabled by default); its inline `Export To...` action sits in Google's top history/new-search row. Existing Gemini settings and URLs remain independent.
 - DeepSeek extraction for user/assistant turns plus visible thinking duration labels from current DOM logs
 - DeepSeek now extracts user attachment references (including attachment-only user turns), so human `(Attached: ...)` lines are preserved in exports
 - DeepSeek attachment extraction now filters metadata-only labels (for example `PDF 338.37KB` or `TXT 44.03KB`) so size/format rows are not exported as extra attachments
@@ -284,6 +287,7 @@ The current extension uses these permissions:
 - `https://chatgpt.com/*`
 - `https://claude.ai/*`
 - `https://gemini.google.com/*`
+- `https://www.google.com/search?*`
 - `https://chat.deepseek.com/*`
 - `https://grok.com/*`
 
@@ -297,6 +301,7 @@ The current extension uses these permissions:
    - `https://chatgpt.com/`
    - `https://claude.ai/`
    - `https://gemini.google.com/app`
+   - `https://www.google.com/search?udm=50` (open a Google AI Mode conversation)
    - `https://chat.deepseek.com/`
    - `https://grok.com/`
 6. Use the extension popup or the inline `EXPORT...` action if enabled
@@ -321,6 +326,8 @@ With Node.js 22+ and Chrome/Chromium installed, run `node tests/chatgpt-provider
 
 To check a locally saved chat as well, set `CHATGPT_SNAPSHOT_PATH` to its HTML path and `CHATGPT_SNAPSHOT_URL` to the original chat URL before running the command. Snapshot scripts are removed and page network requests are blocked; private HTML is not added to the repository.
 
+Run `node tests/gemini-google-provider.test.mjs` for Google AI Mode coverage, including its separate URL matcher and settings, prompts outside answer turns, file-name and web-reference toggles, cleanup, header anchor and history loading. Set `GEMINI_GOOGLE_SNAPSHOT_PATH` to a local HTML snapshot (including an HTML extract saved as `.txt`), and optionally `GEMINI_GOOGLE_SNAPSHOT_URL` to its original URL, to check a real conversation without adding private content to Git.
+
 ## Adding New Providers
 
 New providers are added by implementing a provider adapter under `src/providers/`.
@@ -337,6 +344,7 @@ The intended workflow is:
 - ChatGPT: full adapter implemented with dedicated title/folder/model, attachments, references, and thinking extraction.
 - Claude: message/title/model/share selectors are integrated; chat-folder extraction is not identified from current logs.
 - Gemini: message/title/model/share selectors and uploaded-file labels are integrated; stable per-message timestamps were not identified from current logs.
+- Gemini Google: Google Search AI Mode is integrated separately. The supplied DOM exposes conversation names, prompts, answers, source links and uploaded-file names. Exact model, message timestamps and reasoning hooks were not identified. Only `https://www.google.com/search` is matched; other Google domains and paths require their own onboarding.
 - DeepSeek: message + visible thinking extraction are integrated; share-anchor and model selectors are heuristic because current logs depend on hash-like CSS classes.
 - Grok: message + visible thinking + file chip extraction are integrated; stable model selector extraction was not confirmed from current logs.
 
@@ -344,7 +352,7 @@ The intended workflow is:
 
 Current status:
 - Base architecture implemented
-- ChatGPT, Claude, Gemini, DeepSeek, and Grok support implemented
+- ChatGPT, Claude, Gemini, Gemini Google, DeepSeek, and Grok support implemented
 - Export pipeline implemented
 - Settings UI implemented
 - Public docs and store copy prepared

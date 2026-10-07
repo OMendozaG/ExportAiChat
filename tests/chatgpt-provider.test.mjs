@@ -233,6 +233,7 @@ async function extractFixture(client, html, url, scripts, settingsOverride = {},
         metadata: processed.metadata,
         txt: root.exporters.toChatText(processed),
         exportHtml: root.exporters.toHtmlDocument(processed, settings),
+        pdfHtml: root.exporters.toPdfDocument(processed),
         anchorLabel: anchor?.referenceNode?.getAttribute("aria-label") || "",
         fixtureScriptExecuted: Boolean(globalThis.fixtureScriptExecuted),
         hydration: globalThis.fixtureHydration || null,
@@ -407,7 +408,11 @@ async function main() {
   }
 }
 
-main().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+// Reuse the offline browser harness for other providers and local snapshots.
+export { startBrowser, cleanupProfile, evaluate, extractFixture };
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

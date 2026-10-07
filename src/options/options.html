@@ -539,6 +539,11 @@
           </label>
 
           <label class="field checkbox-field">
+            <input id="showHeaderExportButtonGeminiGoogle" name="showHeaderExportButtonGeminiGoogle" type="checkbox">
+            <span>Gemini Google (Google AI Mode): show the inline `Export To...` button in the top history/new-search action row</span>
+          </label>
+
+          <label class="field checkbox-field">
             <input id="showHeaderExportButtonDeepseek" name="showHeaderExportButtonDeepseek" type="checkbox">
             <span>DeepSeek: show the inline `Export To...` button near the share action</span>
           </label>
@@ -612,6 +617,9 @@
           </p>
           <p class="field-help">
             <strong>Gemini</strong>: message, title, model, share-anchor and user upload extraction are integrated. Stable per-message timestamp hooks were not identified in current logs.
+          </p>
+          <p>
+            <strong>Gemini Google</strong>: Google Search AI Mode conversations are supported separately on www.google.com/search. Conversation name, ordered messages, uploaded-file names and the top action row are integrated. Model, timestamps and reasoning hooks were not identified in current logs.
           </p>
           <p class="field-help">
             <strong>DeepSeek</strong>: message and visible thinking extraction are integrated. Header share-anchor/model selectors are still heuristic because the supplied logs rely on hashed class names.

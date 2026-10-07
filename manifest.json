@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Chat Export AI",
   "description": "Export AI chats to TXT, HTML, MHT and PDF.",
-  "version": "0.1.46",
+  "version": "0.1.47",
   "icons": {
     "16": "src/assets/robot-download-16.png",
     "32": "src/assets/robot-download-32.png",
@@ -21,6 +21,7 @@
     "https://chatgpt.com/*",
     "https://claude.ai/*",
     "https://gemini.google.com/*",
+    "https://www.google.com/search?*",
     "https://chat.deepseek.com/*",
     "https://grok.com/*"
   ],
@@ -33,6 +34,7 @@
         "https://chatgpt.com/*",
         "https://claude.ai/*",
         "https://gemini.google.com/*",
+        "https://www.google.com/search?*",
         "https://chat.deepseek.com/*",
         "https://grok.com/*"
       ],
@@ -52,6 +54,7 @@
         "src/providers/chatgpt-provider.js",
         "src/providers/claude-provider.js",
         "src/providers/gemini-provider.js",
+        "src/providers/gemini-google-provider.js",
         "src/providers/deepseek-provider.js",
         "src/providers/grok-provider.js",
         "src/content/ui-export-button.js",

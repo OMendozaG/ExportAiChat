@@ -43,6 +43,7 @@
       chatgpt: "showHeaderExportButtonChatgpt",
       claude: "showHeaderExportButtonClaude",
       gemini: "showHeaderExportButtonGemini",
+      "gemini-google": "showHeaderExportButtonGeminiGoogle",
       deepseek: "showHeaderExportButtonDeepseek",
       grok: "showHeaderExportButtonGrok"
     };

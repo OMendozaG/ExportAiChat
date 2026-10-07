@@ -24,12 +24,20 @@ The TXT export is designed as a readable chat log:
 
 ## Install In Chrome (ZIP)
 
-1. Download this repository as a `.zip` from GitHub.
+1. Download the [v0.1.47 extension ZIP](https://github.com/OMendozaG/ExportAiChat/releases/download/v0.1.47/ExportAiChat-v0.1.47.zip) or this repository as a `.zip` from GitHub.
 2. Extract it to a local folder.
 3. Open `chrome://extensions`.
 4. Enable **Developer mode**.
 5. Click **Load unpacked**.
 6. Select the extracted project folder.
+
+## Release 0.1.47
+
+- Adds Gemini Google / Google Search AI Mode as an independent provider on `https://www.google.com/search?...`, with its own Settings integration toggle and top-row export button.
+- Preserves ordered prompts and answers, uploaded-file names, rich answer formatting and optional web references in Google AI Mode exports.
+- Includes the updated ChatGPT parser for redesigned regular and project chats, citation controls and reverse-scrolling history loading.
+
+After installing an update, reload the extension and open chat tabs to activate the new adapters.
 
 ## Main Features
 

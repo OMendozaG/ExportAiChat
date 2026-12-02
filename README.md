@@ -115,6 +115,7 @@ After installing an update, reload the extension and open chat tabs to activate 
 - Gemini inline button styling now applies a 30% smaller label size for better header fit
 - Grok extraction for user/assistant turns, visible thinking duration labels, and user file chip labels
 - Grok's current UI is supported in regular chats and project conversations (`/project/<project-id>?chat=<chat-id>`), using stable message markers instead of generated CSS classes. Exports preserve prompt line breaks and answer formatting while excluding speaker headings and message controls. The inline `Export To...` button sits beside the conversation actions menu; older Share headers remain supported.
+- Grok exports retain messages throughout the history scroll, including early Human turns that its virtual renderer unmounts before the export finishes. Message keys and row positions preserve conversation order without merging repeated prompts; scrolling uses overlapping viewports to avoid skipping short turns.
 - Configurable AI/Human border colors for HTML, PDF, and MHT exports
 - Exported rich media now stays inside message containers with proportional scaling (no overflow/deformation) in HTML, MHT, and PDF
 - Configurable file naming templates
@@ -337,7 +338,7 @@ To check a locally saved chat as well, set `CHATGPT_SNAPSHOT_PATH` to its HTML p
 
 Run `node tests/gemini-google-provider.test.mjs` for Google AI Mode coverage, including its separate URL matcher and settings, prompts outside answer turns, file-name and web-reference toggles, cleanup, header anchor and history loading. Set `GEMINI_GOOGLE_SNAPSHOT_PATH` to a local HTML snapshot (including an HTML extract saved as `.txt`), and optionally `GEMINI_GOOGLE_SNAPSHOT_URL` to its original URL, to check a real conversation without adding private content to Git.
 
-Run `node tests/grok-provider.test.mjs` for current and legacy Grok layouts, project URLs, message order, formatting, cleanup, header actions and history loading. Set `GROK_SNAPSHOT_PATH` to a local HTML snapshot (including `.txt`) and optionally `GROK_SNAPSHOT_URL` to the original conversation URL to verify a real chat offline without adding its content to Git.
+Run `node tests/grok-provider.test.mjs` for current and legacy Grok layouts, project URLs, message order, formatting, cleanup, header actions and history loading, including virtualized rows that are removed or recycled while scrolling. Set `GROK_SNAPSHOT_PATH` to a local HTML snapshot (including `.txt`) and optionally `GROK_SNAPSHOT_URL` to the original conversation URL to verify a real chat offline without adding its content to Git. A saved snapshot only contains the messages mounted when it was captured; the virtual-history regression checks collection across multiple viewport states.
 
 ## Adding New Providers
 

@@ -231,7 +231,8 @@
   }
 
   async function runRequestedHydrationCycle(scrollContainer, hydrationBudgetExceeded, onCollect, topReachThreshold = 2) {
-    const sweepStepPx = 1700;
+    // Overlap viewports so short turns cannot fall between two mounted windows.
+    const sweepStepPx = Math.max(1, Math.min(1700, Math.floor(clientHeightOf(scrollContainer) * 0.8) || 1700));
     const stepWaitMs = 500;
     const postSweepWaitMs = 2000;
     const postTopWaitMs = 2000;
@@ -245,8 +246,10 @@
     // 1) Move to top:0.
     setScrollPosition(scrollContainer, 0, horizontal);
     onCollect();
+    await waitForRender(stepWaitMs);
+    onCollect();
 
-    // 2) Sweep down in 1700px immediate steps with 0.5s between steps.
+    // 2) Sweep down in overlapping steps with 0.5s between steps.
     let iterations = 0;
     while (!hydrationBudgetExceeded() && iterations < maxSweepIterations) {
       const bottomTop = getBottomTop();
@@ -333,20 +336,58 @@
       : 120000;
     const hydrationStartedAt = Date.now();
     const hydrationBudgetExceeded = () => (Date.now() - hydrationStartedAt) >= maxHydrationMs;
+    const collected = new Map();
+    const anonymousKeys = new WeakMap();
+    let nextAnonymousKey = 0;
+    const collect = () => {
+      messageNodes = readNodes();
+      for (const node of messageNodes) {
+        const role = classifyTurnRole(node);
+        if (role === ROLES.UNKNOWN) continue;
+
+        const planeRow = node.closest('[data-plane-row]');
+        const messageNode = node.matches(MESSAGE_SELECTOR) ? node : node.querySelector(MESSAGE_SELECTOR);
+        // A plane row can be recycled for another turn. Use its current message
+        // key, never its element identity or text (repeated prompts are valid).
+        const stableKey = planeRow?.getAttribute("data-plane-row") || node.id
+          || messageNode?.getAttribute("aria-labelledby");
+        if (!stableKey && !anonymousKeys.has(node)) {
+          anonymousKeys.set(node, `anonymous-${nextAnonymousKey++}`);
+        }
+        const key = stableKey || anonymousKeys.get(node);
+        // Grok absolutely positions rows with translateY. Retain that logical
+        // order even when the initial viewport is at the end of the chat.
+        const offset = planeRow?.style.transform.match(/translateY\(\s*(-?[\d.]+)px\s*\)/);
+        const viewportTop = isDocumentScrollContainer(scrollContainer) ? 0 : scrollContainer.getBoundingClientRect().top;
+        const order = offset ? Number(offset[1]) : node.getBoundingClientRect().top - viewportTop + scrollTopOf(scrollContainer);
+        const existing = collected.get(key);
+        const weight = node.textContent.length + node.querySelectorAll("img, video, audio").length;
+        collected.set(key, {
+          order,
+          sequence: existing?.sequence ?? collected.size,
+          weight: Math.max(weight, existing?.weight || 0),
+          // Clone while mounted: keeping live nodes loses content if Grok reuses
+          // or unmounts them. Avoid replacing a full message with a placeholder.
+          node: !existing || weight >= existing.weight ? node.cloneNode(true) : existing.node
+        });
+      }
+    };
+    collect();
     const topReachThreshold = 2;
     const reachedPositions = await runRequestedHydrationCycle(
       scrollContainer,
       hydrationBudgetExceeded,
-      () => {
-        messageNodes = readNodes();
-      },
+      collect,
       topReachThreshold
     );
     if (!reachedPositions) {
       throw new Error("HYDRATION_TOP_REACH_FAILED: Grok hydration did not finish top/bottom stabilization within timeout.");
     }
 
-    messageNodes = readNodes().map((node) => node.cloneNode(true));
+    collect();
+    messageNodes = Array.from(collected.values())
+      .sort((left, right) => left.order - right.order || left.sequence - right.sequence)
+      .map((entry) => entry.node);
     return worker(messageNodes);
   }
 

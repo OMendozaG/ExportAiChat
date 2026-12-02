@@ -98,6 +98,58 @@ async function main() {
     assert.ok(hydrated.hydration.writes.at(-1) >= 4000);
     console.log('PASS history loading uses the transcript scroller and finishes at the bottom');
 
+    // Unlike lazy loading, Grok's plane renderer removes offscreen messages.
+    // Start at the end and recycle the same row elements as the viewport moves.
+    const virtualized = await extractFixture(client, html, projectUrl, scripts, {}, `(() => {
+      const scroller = document.querySelector('[data-testid="chat-transcript-scroller"]');
+      scroller.style.cssText = 'height:500px;width:800px;overflow:auto;position:relative';
+      scroller.dataset.transcriptRenderer = 'plane';
+      const canvas = document.createElement('div');
+      canvas.style.cssText = 'height:6000px;position:relative';
+      const rows = Array.from({ length: 4 }, () => {
+        const row = document.createElement('div');
+        row.style.cssText = 'position:absolute;top:0;width:100%';
+        canvas.append(row);
+        return row;
+      });
+      scroller.replaceChildren(canvas);
+      const measurements = globalThis.fixtureHydration = { writes: [], visited: [] };
+      const render = () => {
+        const section = Math.min(2, Math.floor(scroller.scrollTop / 2000));
+        if (!measurements.visited.includes(section)) measurements.visited.push(section);
+        rows.forEach((row, slot) => {
+          const index = section * 4 + slot;
+          row.dataset.planeRow = 'gateway:virtual-' + index;
+          row.style.transform = 'translateY(' + (index * 500) + 'px)';
+          const role = index % 2 ? 'assistant' : 'user';
+          // Repeated prompts must remain separate; identity comes from the row.
+          const content = role === 'user'
+            ? '<span data-bubble-text>Repeated question</span>'
+            : '<div data-response-markdown><p>Answer ' + index + '</p></div>';
+          row.innerHTML = '<div id="response-virtual-' + index + '"><div data-testid="' + role + '-message">' + content + '</div></div>';
+        });
+      };
+      const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+      Object.defineProperty(scroller, 'scrollTop', {
+        get() { return descriptor.get.call(this); },
+        set(top) {
+          descriptor.set.call(this, top);
+          measurements.writes.push(top);
+          render();
+        }
+      });
+      scroller.scrollTop = 5500;
+      render();
+      const timeout = window.setTimeout.bind(window);
+      window.setTimeout = (callback, delay, ...args) => timeout(callback, Math.min(delay, 5), ...args);
+    })()`, { hydrateVirtualized: true, maxHydrationMs: 5000 });
+    assert.deepEqual(virtualized.roles, Array.from({ length: 6 }, () => ['human', 'assistant']).flat());
+    assert.equal(new Set(virtualized.ids).size, 12);
+    assert.deepEqual(virtualized.text, Array.from({ length: 12 }, (_, index) => index % 2 ? 'Answer ' + index : 'Repeated question'));
+    assert.ok(virtualized.hydration.visited.includes(0) && virtualized.hydration.visited.includes(1) && virtualized.hydration.visited.includes(2));
+    assert.equal(virtualized.hydration.writes.at(-1), 5500);
+    console.log('PASS virtual history keeps all 12 messages in order despite unmounting and recycled rows');
+
     if (process.env.GROK_SNAPSHOT_PATH) {
       const snapshotHtml = await readFile(process.env.GROK_SNAPSHOT_PATH, 'utf8');
       const snapshot = await extractFixture(client, snapshotHtml, process.env.GROK_SNAPSHOT_URL || projectUrl, scripts);

@@ -1,0 +1,41 @@
+<!doctype html>
+<html><head><title>Browser title - Grok</title></head><body>
+<aside>SIDEBAR_NOISE</aside>
+<header style="display:flex;justify-content:space-between">
+  <div data-testid="conversation-title"><button data-testid="conversation-title-trigger">Visible chat name</button></div>
+  <span style="display:flex;flex-flow:row nowrap">
+    <button data-testid="conversation-actions-trigger" data-icon-button aria-label="Conversation actions" style="width:32px;height:32px"><svg></svg></button>
+  </span>
+</header>
+<main>
+  <div role="log" data-testid="chat-transcript-scroller">
+    <div id="response-question" class="grok-hashed-user">
+      <div role="article" data-testid="user-message" data-message-bubble>
+        <h2 data-no-copy="true">ACCESSIBILITY_NOISE</h2>
+        <span data-bubble-text>First question
+Second line</span>
+        <button>SHOW_MORE_NOISE</button>
+        <div data-testid="user-message-actions">TOOLBAR_NOISE</div>
+      </div>
+    </div>
+    <div id="response-answer" class="grok-hashed-answer">
+      <div role="article" data-testid="assistant-message" data-message-bubble>
+        <h2 data-no-copy="true">ACCESSIBILITY_NOISE</h2>
+        <div data-testid="conversation-trace-slot">TRACE_NOISE</div>
+        <div data-response-markdown="true"><div data-streamdown-chat-markdown>
+          <h2>Answer heading</h2><p>Useful <strong>answer</strong>, café 🙂.</p>
+          <ul><li>First item</li></ul>
+          <div><button>CODE_TOOLBAR_NOISE</button><pre><code>const answer = 42;</code></pre></div>
+          <table><tbody><tr><td>42</td></tr></tbody></table>
+          <unrecognized>Useful unknown element text.</unrecognized>
+        </div></div>
+        <section data-pdf-exclude="true">SUGGESTION_NOISE</section>
+      </div>
+      <div data-testid="response-footer-actions">FOOTER_NOISE</div>
+    </div>
+    <div id="response-followup"><div data-testid="user-message"><span data-bubble-text>Follow-up</span></div></div>
+    <div id="response-final"><div data-testid="assistant-message"><div data-response-markdown="true"><p>Final answer.</p></div></div></div>
+  </div>
+</main>
+<script>globalThis.fixtureScriptExecuted = true;</script>
+</body></html>

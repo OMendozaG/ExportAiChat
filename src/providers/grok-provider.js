@@ -1,12 +1,15 @@
 /*
  * Grok provider adapter.
- * It reads message rows from response-* containers and classifies user vs assistant by alignment.
+ * Current layouts expose semantic message markers; older layouts use response-*
+ * containers and alignment classes. Keep both DOM variants local to this adapter.
  */
 (() => {
   const root = globalThis.ChatExportAi;
   const { ROLES } = root.constants;
 
   const HOSTNAME = "grok.com";
+  const MESSAGE_SELECTOR = '[data-testid="user-message"], [data-testid="assistant-message"]';
+  const TURN_SELECTOR = `div[id^="response-"], ${MESSAGE_SELECTOR}`;
   const THINKING_SECONDS_REGEX = /(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s|segundos?|seg)\b/i;
   const THINKING_DURATION_LABEL_REGEX = /(?:thought|thinking|reasoning|pensado|pensando|pensamiento|razonando|razonamiento)(?:\s*(?:for|durante))?\s+([0-9hms.: ]+)/i;
   const SHARE_LABEL_REGEX = /\b(?:share|compartir)\b/i;
@@ -52,7 +55,9 @@
   }
 
   function extractChatName() {
-    return extractWindowTitle() || "Grok Chat";
+    // The visible conversation name can differ from the browser tab title.
+    return normalizeText(document.querySelector('[data-testid="conversation-title-trigger"]')?.textContent)
+      || extractWindowTitle() || "Grok Chat";
   }
 
   function extractModelName() {
@@ -61,10 +66,23 @@
   }
 
   function isChatPage() {
-    return Boolean(document.querySelector('div[id^="response-"]'));
+    return readTurnNodes().some((node) => classifyTurnRole(node) !== ROLES.UNKNOWN);
+  }
+
+  function readTurnNodes() {
+    // Modern message markers are nested inside response-* rows. Select each
+    // turn once, while also supporting messages rendered without a response ID.
+    return Array.from(document.querySelectorAll(TURN_SELECTOR))
+      .filter((node) => !node.parentElement?.closest(TURN_SELECTOR));
   }
 
   function getConversationScrollContainer(probeNode) {
+    // Prefer Grok's explicit viewport over generic overflow heuristics.
+    const transcript = probeNode?.closest('[data-testid="chat-transcript-scroller"]');
+    if (transcript) {
+      return transcript;
+    }
+
     let current = probeNode?.parentElement || null;
 
     while (current) {
@@ -291,8 +309,8 @@
     return false;
   }
 
-  async function runWithHydratedMessageNodes(selector, options, worker) {
-    const readNodes = () => Array.from(document.querySelectorAll(selector));
+  async function runWithHydratedMessageNodes(options, worker) {
+    const readNodes = readTurnNodes;
     let messageNodes = readNodes();
 
     if (!messageNodes.length && options?.hydrateVirtualized !== false) {
@@ -439,11 +457,59 @@
     };
   }
 
-  function pickContentRoot(turnNode) {
-    return turnNode.querySelector(".response-content-markdown") || turnNode.querySelector(".message-bubble") || turnNode;
+  function pickContentRoot(turnNode, role) {
+    const messageNode = turnNode.matches(MESSAGE_SELECTOR)
+      ? turnNode : turnNode.querySelector(MESSAGE_SELECTOR) || turnNode;
+    const selector = role === ROLES.HUMAN
+      ? '[data-bubble-text], .message-bubble'
+      : '[data-response-markdown], [data-streamdown-chat-markdown], .response-content-markdown, .message-bubble';
+    const candidates = Array.from(messageNode.querySelectorAll(selector));
+    const contentNodes = candidates.filter((node) => !candidates.some((other) => other !== node && other.contains(node)));
+    const contentRoot = document.createElement("div");
+
+    // Restrict extraction to message bodies. The article also contains hidden
+    // speaker headings, reasoning controls, toolbars and follow-up suggestions.
+    for (const node of contentNodes.length ? contentNodes : [messageNode]) {
+      contentRoot.append(node.cloneNode(true));
+    }
+    contentRoot.querySelectorAll([
+      '[data-no-copy]', '[data-testid="conversation-trace-slot"]', '.thinking-container',
+      '[data-testid="user-message-actions"]', '[data-testid="response-footer-actions"]',
+      '[data-pdf-exclude="true"]', '[role="toolbar"]', 'button'
+    ].join(", ")).forEach((node) => node.remove());
+
+    // Grok displays raw newlines in user bubbles through CSS. Make them explicit
+    // so the shared sanitizer preserves the same lines in HTML/PDF/MHT as TXT.
+    contentRoot.querySelectorAll('[data-bubble-text]').forEach((bubble) => {
+      const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
+      const textNodes = [];
+      while (walker.nextNode()) {
+        textNodes.push(walker.currentNode);
+      }
+      for (const textNode of textNodes) {
+        const lines = textNode.textContent.split(/\r?\n/);
+        if (lines.length < 2) {
+          continue;
+        }
+        const fragment = document.createDocumentFragment();
+        lines.forEach((line, index) => {
+          if (index) fragment.append(document.createElement("br"));
+          fragment.append(document.createTextNode(line));
+        });
+        textNode.replaceWith(fragment);
+      }
+    });
+    return contentRoot;
   }
 
   function classifyTurnRole(turnNode) {
+    // data-testid survives the generated grok-* class names in the new UI,
+    // including project conversations addressed through ?chat= rather than /c/.
+    const messageNode = turnNode.matches(MESSAGE_SELECTOR) ? turnNode : turnNode.querySelector(MESSAGE_SELECTOR);
+    if (messageNode) {
+      return messageNode.getAttribute("data-testid") === "user-message" ? ROLES.HUMAN : ROLES.ASSISTANT;
+    }
+
     if (turnNode.classList.contains("items-end")) {
       return ROLES.HUMAN;
     }
@@ -468,7 +534,6 @@
     );
 
     return runWithHydratedMessageNodes(
-      'div[id^="response-"]',
       options,
       (turnNodes) => {
         const messages = [];
@@ -482,7 +547,7 @@
             continue;
           }
 
-          const contentRoot = pickContentRoot(turnNode);
+          const contentRoot = pickContentRoot(turnNode, role);
           const sanitized = root.sanitize.sanitizeMessageNode(contentRoot, {
             mediaHandling: settings.mediaHandling
           });
@@ -498,7 +563,7 @@
               ? extractAssistantReferences(turnNode, contentRoot)
               : [];
 
-            if (!textContent && !references.length) {
+            if (!textContent && !sanitized.hasMedia && !references.length) {
               continue;
             }
 
@@ -516,7 +581,7 @@
 
           const attachments = settings.showUserAttachmentNames ? extractUserAttachments(turnNode) : [];
 
-          if (!textContent && !attachments.length) {
+          if (!textContent && !sanitized.hasMedia && !attachments.length) {
             continue;
           }
 
@@ -546,7 +611,7 @@
   }
 
   function getLiveStatus() {
-    const turnNodes = Array.from(document.querySelectorAll('div[id^="response-"]'));
+    const turnNodes = readTurnNodes();
     const conversationTurns = turnNodes.filter((turnNode) => classifyTurnRole(turnNode) !== ROLES.UNKNOWN);
 
     return {
@@ -556,6 +621,31 @@
   }
 
   function findInlineActionAnchor() {
+    const buildAnchor = (candidate) => {
+      const header = candidate.closest("header");
+      let referenceNode = candidate;
+      // Icon actions can have narrow wrappers. Insert in their nearest
+      // non-wrapping horizontal row and use the icon only as a style reference.
+      while (referenceNode.parentElement) {
+        const container = referenceNode.parentElement;
+        const style = window.getComputedStyle(container);
+        if ((style.display === "flex" || style.display === "inline-flex")
+          && !style.flexDirection.startsWith("column") && style.flexWrap === "nowrap") {
+          return { container, referenceNode, styleReferenceNode: candidate, preferBefore: true };
+        }
+        if (!header || container === header) break;
+        referenceNode = container;
+      }
+      return { container: candidate.parentElement, referenceNode: candidate, styleReferenceNode: candidate, preferBefore: true };
+    };
+
+    // Project headers now expose an actions menu instead of a visible Share
+    // button. This stable hook is independent of the UI language and CSS hashes.
+    const conversationActions = document.querySelector('header [data-testid="conversation-actions-trigger"]');
+    if (isVisibleElement(conversationActions)) {
+      return buildAnchor(conversationActions);
+    }
+
     const candidates = Array.from(document.querySelectorAll("header button, header [role='button'], button[aria-label], main button"));
 
     for (const candidate of candidates) {
@@ -569,14 +659,11 @@
       }
 
       const rect = candidate.getBoundingClientRect();
-      if (rect.top > 240 || rect.width < 60) {
+      if (rect.top > 240 || rect.width <= 0 || candidate.closest(TURN_SELECTOR)) {
         continue;
       }
 
-      return {
-        container: candidate.parentElement,
-        referenceNode: candidate
-      };
+      return buildAnchor(candidate);
     }
 
     return null;

@@ -623,14 +623,12 @@
     const settings = conversation.settings || root.defaults.settings;
     const metadataBlock = buildMetadataText(conversation).trimEnd();
     const shouldTrimFirstHumanHeader = settings.txtTrimStartFirstHumanHeader !== false;
-    let didTrimFirstHumanHeader = false;
-    const messageBlocks = (conversation.messages || []).map((message) => {
+    const messageBlocks = (conversation.messages || []).map((message, index) => {
+      // Only remove whitespace at the start of the message stream. If an AI
+      // message comes first, the Human header's newlines separate two speakers.
       const trimHumanHeaderStart = shouldTrimFirstHumanHeader
-        && !didTrimFirstHumanHeader
+        && index === 0
         && message.role === root.constants.ROLES.HUMAN;
-      if (trimHumanHeaderStart) {
-        didTrimFirstHumanHeader = true;
-      }
 
       return buildTextMessageBlock(message, settings, conversation, {
         trimHumanHeaderStart

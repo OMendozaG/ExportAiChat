@@ -88,7 +88,7 @@ After installing an update, reload the extension and open chat tabs to activate 
 - TXT thinking notes now always end with a line break and keep a blank line before the message body/attachments
 - TXT thinking notes are normalized as `(...)` without role prefix
 - TXT first-line indentation now follows the TXT indentation style with a dedicated toggle (`Apply indentation style to the first content line`, default on)
-- TXT includes a dedicated toggle to trim leading spaces/newlines from the first Human TXT header (default on)
+- TXT includes a dedicated toggle to trim leading spaces/newlines when the first message is Human (default on). If a conversation starts with AI, the following Human header keeps its line breaks so the speakers stay separated.
 - TXT exports no longer print the chat title line at the top
 - TXT adds a `[Content]` header after `[Metadata]` when metadata is present, with two line breaks before the first message block
 - TXT `clean` mode now strips markdown syntax tokens from message/thinking text (`##`, `**`, links, fences, inline code) so plain TXT stays markdown-free
@@ -181,7 +181,7 @@ The settings page supports:
 - TXT option to apply indentation style to the first content line (default on)
 - Editable TXT message separator
 - Editable TXT per-role message header templates for Human and AI messages
-- TXT option to trim leading spaces/newlines on the first Human header (default on)
+- TXT option to trim leading spaces/newlines when the conversation starts with a Human message (default on)
 - TXT template placeholders: `<HumanName>`, `<AiName>`
 - TXT header placeholders resolve Human/AI names from the General tab settings
 - Default TXT headers use `<<HumanName>>:` and `<<AiName>>:` with the same surrounding line breaks
@@ -331,6 +331,8 @@ After updating an unpacked installation, click **Reload** for Chat Export AI in 
 - `src/vendor/`: bundled third-party client-side libraries used by the extension
 
 ## Parser Regression Checks
+
+Run `node tests/txt-export.test.mjs` for shared TXT speaker separation, first-message whitespace trimming, custom separators and header templates. This check needs Node.js only.
 
 With Node.js 22+ and Chrome/Chromium installed, run `node tests/chatgpt-provider.test.mjs`. Set `CHROME_PATH` if the browser is installed outside a standard location. The checks cover current and legacy ChatGPT layouts in a temporary headless browser, including message order, formatting, metadata, citations, and history scrolling.
 

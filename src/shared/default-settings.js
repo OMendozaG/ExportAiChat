@@ -39,7 +39,7 @@
       txtHumanMessageHeaderTemplate: "\n\n<<HumanName>>:\n\n",
       txtAiMessageHeaderTemplate: "\n\n<<AiName>>:\n\n",
 
-      // TXT only: trim leading spaces/newlines from the first Human header.
+      // TXT only: trim leading spaces/newlines if the first message is Human.
       txtTrimStartFirstHumanHeader: true,
 
       // Separator inserted between TXT message blocks.
